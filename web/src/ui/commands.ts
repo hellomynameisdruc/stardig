@@ -3,6 +3,7 @@
 // (/waiting, /approve, /approve all, /revoke, /invite), ranks (/rank) and SYSTEM (/sys, /tip, /pilots,
 // /welcome). The map is loaded only for a command that needs it (/tip, /pilots).
 import { grantRank, systemSay } from "../cloud/comms";
+import { founderStats } from "../cloud/stats";
 import { approveAll, crewCount, grantAccess, makeInvite, newPortrait, pilot, waitingPilots } from "../cloud/pilots";
 import { EARNED, GIVEN, rankKey, RANKS } from "./ranks";
 
@@ -20,8 +21,27 @@ export async function waitingNote(): Promise<[string, "err" | "info"]> {
  *  and a line on the rail if there's one to say) */
 export async function runCommand(text: string, io: Io) {
   const { tell } = io, [cmd, nick, ...rest] = text.slice(1).trim().split(/\s+/);
-  if (cmd === "ranks" || cmd === "help") { io.done(); tell(`Earned by digging: ${EARNED.map((e) => RANKS[e.rank].label).join(" › ")}. Given by the founder: ${GIVEN.map((k) => RANKS[k].label).join(" · ")} (/rank CALLSIGN RANK [FOR WHAT]). Closed beta: /waiting · /approve CALLSIGN · /approve all · /revoke CALLSIGN · /invite [PILOTS]. SYSTEM: /sys TEXT · /tip [STYLE] · /pilots · /welcome CALLSIGN. Your portrait: /avatar beard · /avatar back`, "info"); return; }
+  if (cmd === "ranks" || cmd === "help") { io.done(); tell(`Earned by digging: ${EARNED.map((e) => RANKS[e.rank].label).join(" › ")}. Given by the founder: ${GIVEN.map((k) => RANKS[k].label).join(" · ")} (/rank CALLSIGN RANK [FOR WHAT]). Numbers: /stats. Closed beta: /waiting · /approve CALLSIGN · /approve all · /revoke CALLSIGN · /invite [PILOTS]. SYSTEM: /sys TEXT · /tip [STYLE] · /pilots · /welcome CALLSIGN. Your portrait: /avatar beard · /avatar back`, "info"); return; }
   // the closed beta (the founder): let a pilot in or out, make an invite code
+  if (cmd === "stats") {
+    const st = await founderStats();
+    if ("error" in st) { tell(st.error === "not-authorised" ? "Only the founder sees the stats" : st.error === "missing" ? "/stats needs stats.sql run in Supabase" : `Failed: ${st.error}`); return; }
+    const f = (n: number | undefined) => (n ?? 0).toLocaleString("en"), ev = (e: Record<string, number>) =>
+      `${f(e.visit)} visits · ${f(e.play)} tracks · ${f(e.set)} sets · ${f(e.live)} live · ${f(e.beacon)} beacons · ${f(e.dig)} digs · ${f(e.odyssey)} odysseys · ${f(e.solaris)} solaris`;
+    const ago = (t: string) => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 60 ? `${m}m` : m < 2880 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`; };
+    io.done();
+    tell([
+      `◆ STATS`,
+      `Pilots ${f(st.pilots)} · +${f(st.new_1d)} today · +${f(st.new_7d)} this week · ${f(st.waiting)} waiting`,
+      `Active ${f(st.active_1d)} today · ${f(st.active_7d)} this week · COMMS ${f(st.msgs_1d)} / ${f(st.msgs_7d)} messages · ${f(st.beacons)} beacons kept`,
+      `Today: ${ev(st.ev_1d)}`,
+      `Week: ${ev(st.ev_7d)}`,
+      st.styles_7d.length ? `Most played (week): ${st.styles_7d.map(([k, n]) => `${k} ${f(n)}`).join(" · ")}` : "",
+      st.talkers_7d.length ? `Most talk (week): ${st.talkers_7d.map(([k, n]) => `${k} ${f(n)}`).join(" · ")}` : "",
+      `Newest: ${st.newest.map(([k, t]) => `${k} ${ago(t)}`).join(" · ")}`,
+    ].filter(Boolean).join("\n"), "info");
+    return;
+  }
   if (cmd === "waiting") { io.done(); const w = await waitingNote(); tell(w[0], w[1]); return; }
   if (cmd === "approve" && nick?.toLowerCase() === "all") {
     const res = await approveAll();

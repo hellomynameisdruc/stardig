@@ -9,6 +9,7 @@ import { select, toggleBeacon } from "../app/actions";
 import { starOpen } from "../app/beta";
 import { provide, ui } from "../app/ports";
 import type { SetRec } from "../data/sets";
+import { bump } from "../cloud/stats";
 import { ICON, player, playTestSignal } from "./dock";
 import { say } from "./rail";
 
@@ -25,6 +26,7 @@ export function playSet(rec: SetRec, star: string, start = 0) {
   const si = starIdx(star);
   if (si >= 0 && !starOpen(si)) { ui.locked(si); return; } // closed beta: sets keep to the open galaxy too
   playTestSignal(rec.v, start);
+  bump(rec.live ? "live" : "set", star);
   state.set = { rec, star }; state.nowPlaying = null; state.orbit = null; state.dirty = true;
   $("npTitle").textContent = rec.t; $("npArtist").textContent = rec.live ? `● LIVE · ${rec.c}` : `SET · ${rec.c} · ${rec.y}`;
   if (si >= 0) for (const id of ["playerBox", "dockPill"]) $(id).style.setProperty("--acc", galaxy.stars[si].color);

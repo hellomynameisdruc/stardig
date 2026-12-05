@@ -11,6 +11,7 @@ import { signalHash } from "./signal";
 import { adopt } from "./vault";
 import { starOpen } from "./beta";
 import { wormhole } from "../ui/wormhole";
+import { bump, styleOf } from "../cloud/stats";
 
 export const trackCode = (s: number, i: number) => `TR-${pad(s, 2)}.${pad(i, 5)}`;
 const replaceHash = (h: string) => { try { history.replaceState(null, "", h); } catch { /* sandboxed */ } };
@@ -85,6 +86,7 @@ export const beltSize = (si: number) => beltDrawn(si) + (galaxy.stars[si].bv?.[1
  */
 export function digBelt(si: number) {
   if (galaxy.meta.sample) return;
+  bump("dig", styleOf(si));
   const ch = chunk(si); if (!ch) { tracks.load(si).then(() => digBelt(si)); return; }
   const all: number[] = [], n0 = ch.n0 ?? ch.yt.length;
   for (let i = 0; i < n0; i++) if (ch.p[i] < 0 && !dead.has(ch.yt[i])) all.push(i);
@@ -153,6 +155,7 @@ export const reshuffle = (pi: number) => { shuffles.delete(pi); };
  */
 export function playOrbit(pi: number) {
   const p = galaxy.planets[pi], ch = chunk(p.s); if (p.t1 <= p.t0) return;
+  if (ch) bump("solaris", styleOf(p.s));
   if (!ch) { tracks.load(p.s).then(() => playOrbit(pi)); return; }
   const np = state.nowPlaying, order = satelliteOrder(pi).filter((i) => !dead.has(ch.yt[i]));
   const inVault = p.v?.[1] ?? 0;
@@ -175,10 +178,11 @@ export function engageOrbit(pi: number) {
   if (state.orbit === pi || (state.route && state.routeIdx >= 0)) return;
   state.orbitSince = Date.now(); state.orbit = pi; state.dirty = true;
 }
-export function toggleBeacon(r: TrackRef | null) { beacons.toggle(r, r ? galaxy.stars[r.s]?.name : undefined); }
+export function toggleBeacon(r: TrackRef | null) { beacons.toggle(r, r ? galaxy.stars[r.s]?.name : undefined); if (r && beacons.has(r)) bump("beacon", styleOf(r.s)); }
 
 // ---------- routes ----------
 async function buildRoute(a: number, b: number) {
+  bump("odyssey", `${styleOf(a)} → ${styleOf(b)}`.slice(0, 60));
   // the course itself is instant; show it and fly out at once, then tune in the stops' tracks
   // (their systems' track files may still be on the way)
   const plan = planRoute(galaxy, a, b);

@@ -13,6 +13,7 @@ import { say } from "./rail";
 import { reportDead } from "../cloud/deadShared";
 import { listPickerFor } from "./listPicker";
 import { provide, ui } from "../app/ports";
+import { bump, styleOf } from "../cloud/stats";
 
 // Player keys use one family of pixel icons (14×14 grid), so they match in size and weight
 const svgI = (body: string) => `<svg class="ico" viewBox="0 0 14 14" aria-hidden="true" shape-rendering="crispEdges">${body}</svg>`;
@@ -85,7 +86,7 @@ function clearSet() {
 
 /** put a track on air */
 function loadInDock(ref: TrackRef) {
-  clearSet();
+  clearSet(); bump("play", styleOf(ref.s));
   const ch = chunk(ref.s)!;
   showDock();
   for (const id of ["playerBox", "dockPill"]) $(id).style.setProperty("--acc", galaxy.stars[ref.s].color);

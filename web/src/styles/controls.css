@@ -49,7 +49,7 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 6px
 input[type="range"]::-moz-range-thumb { width: 6px; height: 14px; background: var(--ink); border: 0; border-radius: 0 }
 
 /* —— a message right under a form, in the rail's own style */
-.fmsg { margin: 0; display: flex; gap: 8px; align-items: baseline; font-family: var(--f-dot); font-size: var(--fs-xs); letter-spacing: .1em; color: var(--dim); line-height: 1.5 }
+.fmsg { margin: 0; display: flex; white-space: pre-line; gap: 8px; align-items: baseline; font-family: var(--f-dot); font-size: var(--fs-xs); letter-spacing: .1em; color: var(--dim); line-height: 1.5 }
 .fmsg::before { content: "›"; flex: none; background: var(--dim); color: var(--inv-ink); padding: 0 4px; text-shadow: none }
 .fmsg.err { color: var(--red-ink) }
 .fmsg.err::before { content: "!"; background: var(--red) }
