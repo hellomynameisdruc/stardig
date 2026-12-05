@@ -75,6 +75,8 @@ export async function runCommand(text: string, io: Io) {
   if (r === "founder") { tell("ARCHITECT is yours alone: it's not given to anyone"); return; }
   const res = await grantRank(nick, r);
   if ("error" in res) { tell(res.error === "not-authorised" ? "Only the founder gives ranks" : res.error === "no-such-pilot" ? `No pilot called ${nick} (or it's you)` : `Failed: ${res.error}`); return; }
+  // a given rank is announced by SYSTEM (an earned one announces itself in the pilot's own crawl)
+  if (GIVEN.includes(r)) await systemSay(`${RANKS[r].badge} ${res.nick.toUpperCase()} IS GIVEN THE RANK OF ${RANKS[r].label}. RESPECT IN THE RANKS.`);
   io.done(`${res.nick} is now ${RANKS[r].label}`);
 }
 
