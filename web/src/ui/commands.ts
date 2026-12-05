@@ -20,7 +20,7 @@ export async function waitingNote(): Promise<[string, "err" | "info"]> {
  *  and a line on the rail if there's one to say) */
 export async function runCommand(text: string, io: Io) {
   const { tell } = io, [cmd, nick, ...rest] = text.slice(1).trim().split(/\s+/);
-  if (cmd === "ranks" || cmd === "help") { io.done(); tell(`Earned by digging: ${EARNED.map((e) => RANKS[e.rank].label).join(" › ")}. Given by the founder: ${GIVEN.map((k) => RANKS[k].label).join(" · ")} (/rank CALLSIGN RANK). Closed beta: /waiting · /approve CALLSIGN · /approve all · /revoke CALLSIGN · /invite [PILOTS]. SYSTEM: /sys TEXT · /tip [STYLE] · /pilots · /welcome CALLSIGN. Your portrait: /avatar beard · /avatar back`, "info"); return; }
+  if (cmd === "ranks" || cmd === "help") { io.done(); tell(`Earned by digging: ${EARNED.map((e) => RANKS[e.rank].label).join(" › ")}. Given by the founder: ${GIVEN.map((k) => RANKS[k].label).join(" · ")} (/rank CALLSIGN RANK [FOR WHAT]). Closed beta: /waiting · /approve CALLSIGN · /approve all · /revoke CALLSIGN · /invite [PILOTS]. SYSTEM: /sys TEXT · /tip [STYLE] · /pilots · /welcome CALLSIGN. Your portrait: /avatar beard · /avatar back`, "info"); return; }
   // the closed beta (the founder): let a pilot in or out, make an invite code
   if (cmd === "waiting") { io.done(); const w = await waitingNote(); tell(w[0], w[1]); return; }
   if (cmd === "approve" && nick?.toLowerCase() === "all") {
@@ -71,12 +71,14 @@ export async function runCommand(text: string, io: Io) {
     io.done(want === "beard" ? "New look: black hair and a beard" : "Your portrait is as it was"); return;
   }
   if (cmd !== "rank" || !nick || !rest.length) { tell("Unknown command. Try /ranks"); return; }
-  const r = rankKey(rest.join(" ")); if (!r) { tell(`No such rank. ${Object.keys(RANKS).join(" · ")}`); return; }
+  // /rank CALLSIGN RANK [why]: the rank is the first word (or all of it, for a rank of two words)
+  const first = rankKey(rest[0]), r = first ?? rankKey(rest.join(" ")), why = first ? rest.slice(1).join(" ").trim() : "";
+  if (!r) { tell(`No such rank. ${Object.keys(RANKS).join(" · ")}`); return; }
   if (r === "founder") { tell("ARCHITECT is yours alone: it's not given to anyone"); return; }
   const res = await grantRank(nick, r);
   if ("error" in res) { tell(res.error === "not-authorised" ? "Only the founder gives ranks" : res.error === "no-such-pilot" ? `No pilot called ${nick} (or it's you)` : `Failed: ${res.error}`); return; }
   // a given rank is announced by SYSTEM (an earned one announces itself in the pilot's own crawl)
-  if (GIVEN.includes(r)) await systemSay(`${RANKS[r].badge} ${res.nick.toUpperCase()} IS GIVEN THE RANK OF ${RANKS[r].label}. RESPECT IN THE RANKS.`);
+  if (GIVEN.includes(r)) await systemSay(`${RANKS[r].badge} ${res.nick.toUpperCase()} IS GIVEN THE RANK OF ${RANKS[r].label}${why ? ` ${why.toUpperCase().replace(/[.!]+$/, "")}` : ""}. RESPECT IN THE RANKS.`);
   io.done(`${res.nick} is now ${RANKS[r].label}`);
 }
 

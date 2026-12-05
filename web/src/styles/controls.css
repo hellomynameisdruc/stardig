@@ -32,7 +32,7 @@ kbd { font-family: var(--f-mono); font-size: var(--fs-xs); border: 1px solid cur
 .tabs > button:hover { color: var(--ink) }
 .tabs > button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink) }
 .tabs > button b { font-weight: 400; color: var(--acc) }
-.tabs.sub { gap: 12px; font-family: var(--f-dot); font-size: var(--fs-xs); letter-spacing: .12em; flex: none }
+.tabs.sub { display: flex; white-space: nowrap; gap: 12px; font-family: var(--f-dot); font-size: var(--fs-xs); letter-spacing: .12em; flex: none }
 
 /* —— fields */
 .field { flex: 1; min-width: 0; background: transparent; border: 1px solid var(--line); color: var(--ink); font: inherit; font-size: var(--fs-m); padding: 5px 8px; outline: none }
